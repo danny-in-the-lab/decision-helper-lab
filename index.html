@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Everyday Decision Helper</title>
+  <!-- Tailwind CSS via CDN: zero setup required for your VS Code lab -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased min-h-screen p-4 sm:p-6">
+  <div class="max-w-3xl mx-auto space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-800">
+      <div>
+        <h1 class="text-xl font-semibold tracking-tight">Everyday Decision Helper</h1>
+        <p class="text-xs text-slate-400 mt-0.5">Break decision fatigue—spin for a quick pick or weigh out a bigger choice.</p>
+      </div>
+      <!-- Mode Switcher -->
+      <div class="inline-flex rounded-lg bg-slate-900 border border-slate-800 p-1 self-start sm:self-auto">
+        <button id="tab-quick" onclick="switchMode('quick')" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer">
+          Quick Pick
+        </button>
+        <button id="tab-weigh" onclick="switchMode('weigh')" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer">
+          Weigh It Out
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= QUICK PICK MODE ================= -->
+    <section id="view-quick" class="space-y-4">
+      <!-- Category Presets -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs text-slate-400 mr-1">Deck:</span>
+        <button onclick="loadDeck('dinner')" data-deck="dinner" class="deck-btn px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer">Dinner</button>
+        <button onclick="loadDeck('freetime')" data-deck="freetime" class="deck-btn px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer">Free Time</button>
+        <button onclick="loadDeck('weekend')" data-deck="weekend" class="deck-btn px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer">Weekend</button>
+        <button onclick="loadDeck('custom')" data-deck="custom" class="deck-btn px-3 py-1.5 text-xs font-medium rounded-full border transition-colors cursor-pointer">Custom</button>
+      </div>
+
+      <!-- Optional Filters -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="text-slate-400">Energy:</span>
+          <select id="filter-energy" onchange="renderQuickList()" class="bg-slate-950 border border-slate-800 rounded-md px-2 py-1 text-xs">
+            <option value="all">Any</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-slate-400">Budget:</span>
+          <select id="filter-budget" onchange="renderQuickList()" class="bg-slate-950 border border-slate-800 rounded-md px-2 py-1 text-xs">
+            <option value="all">Any</option>
+            <option value="free">Free</option>
+            <option value="$">$</option>
+            <option value="$$">$$</option>
+          </select>
+        </div>
+        <button onclick="resetFilters()" class="ml-auto text-xs text-indigo-400 hover:underline cursor-pointer">Reset filters</button>
+      </div>
+
+      <!-- Result Spotlight -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-center space-y-3">
+        <div class="text-xs uppercase tracking-wider text-slate-400" id="result-label">Ready when you are</div>
+        <div id="result-display" class="text-2xl font-bold min-h-[2.25rem] flex items-center justify-center">
+          Click below to pick
+        </div>
+        <div id="result-meta" class="text-xs text-slate-400 min-h-[1rem]"></div>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button id="btn-decide" onclick="spinDecision()" class="px-5 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-500 transition-colors cursor-pointer">
+            Decide for Me
+          </button>
+          <button id="btn-lock" onclick="lockDecision()" class="hidden px-4 py-2.5 rounded-lg border border-slate-700 bg-slate-950 text-xs font-medium hover:bg-slate-800 transition-colors cursor-pointer">
+            Lock It In
+          </button>
+        </div>
+      </div>
+
+      <!-- Options List + Add New -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-medium">Options in the Hat <span id="option-count" class="text-xs text-slate-400 font-normal"></span></h2>
+        </div>
+
+        <form onsubmit="addQuickOption(event)" class="flex flex-col sm:flex-row gap-2">
+          <input id="new-option-text" type="text" placeholder="Add an option (e.g., Try a new taco spot)..." class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+          <div class="flex gap-2">
+            <select id="new-option-energy" class="bg-slate-950 border border-slate-800 rounded-lg px-2 py-2 text-xs">
+              <option value="low">Low energy</option>
+              <option value="medium" selected>Med energy</option>
+              <option value="high">High energy</option>
+            </select>
+            <select id="new-option-budget" class="bg-slate-950 border border-slate-800 rounded-lg px-2 py-2 text-xs">
+              <option value="free">Free</option>
+              <option value="$" selected>$</option>
+              <option value="$$">$$</option>
+            </select>
+            <button type="submit" class="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-100 text-xs font-medium hover:bg-slate-700 cursor-pointer">
+              Add
+            </button>
+          </div>
+        </form>
+
+        <ul id="quick-list" class="divide-y divide-slate-800 text-xs"></ul>
+      </div>
+
+      <!-- Locked-in History -->
+      <div id="history-card" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-medium text-slate-400 uppercase tracking-wider">Recent Locked-In Picks</h2>
+          <button onclick="clearHistory()" class="text-xs text-slate-400 hover:text-slate-100 cursor-pointer">Clear</button>
+        </div>
+        <div id="history-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ================= WEIGH IT OUT MODE ================= -->
+    <section id="view-weigh" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+        <h2 class="text-sm font-medium">Weighted Decision Matrix</h2>
+        <p class="text-xs text-slate-400">For bigger choices: set how much each factor matters (1–5), then rate each option. The best overall match rises to the top.</p>
+      </div>
+
+      <!-- Winner Banner -->
+      <div id="weigh-winner" class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2.5"></div>
+
+      <!-- Criteria Weights -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h3 class="text-xs font-medium uppercase tracking-wider text-slate-400">1. What Matters Most? (Importance 1–5)</h3>
+        <div id="criteria-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <form onsubmit="addCriterion(event)" class="flex gap-2 pt-1">
+          <input id="new-criterion-name" type="text" placeholder="Add a factor (e.g., Learning curve)..." class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-100 text-xs font-medium hover:bg-slate-700 cursor-pointer">Add Factor</button>
+        </form>
+      </div>
+
+      <!-- Options Scoring -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h3 class="text-xs font-medium uppercase tracking-wider text-slate-400">2. Rate Your Options (1–5)</h3>
+        <div id="weigh-options" class="space-y-3"></div>
+        <form onsubmit="addWeighOption(event)" class="flex gap-2 pt-1">
+          <input id="new-weigh-option" type="text" placeholder="Add another option to compare..." class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-100 text-xs font-medium hover:bg-slate-700 cursor-pointer">Add Option</button>
+        </form>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Our app logic lives in app.js -->
+  <script src="app.js"></script>
+</body>
+</html>
